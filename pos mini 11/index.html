@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SITHMI POS | SITHMI DISTRIBUTORS</title>
+
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#818cf8', // Indigo 400
+                        dark: '#1e293b', // Slate 800
+                        light: '#f8fafc', // Slate 50
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Dexie.js (Database) -->
+    <script src="https://unpkg.com/dexie/dist/dexie.js"></script>
+
+    <!-- SheetJS (Excel Export) -->
+    <script lang="javascript" src="https://cdn.sheetjs.com/xlsx-0.20.0/package/dist/xlsx.full.min.js"></script>
+
+    <style>
+        /* Modern Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-800 font-sans antialiased overflow-hidden h-screen w-screen flex flex-col">
+
+    <!-- Login Screen -->
+    <div id="login-screen"
+        class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900 bg-opacity-95 backdrop-blur-sm">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl w-full max-w-md transform transition-all hover:scale-[1.01]">
+            <div class="text-center mb-8">
+                <div
+                    class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-indigo-100 text-indigo-600 mb-4">
+                    <i class="fas fa-cash-register text-3xl"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800">SITHMI POS</h2>
+                <p class="text-slate-500 text-sm mt-1">Sithmi Distributors Management System</p>
+            </div>
+
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fas fa-user"></i>
+                        </span>
+                        <input type="text" id="username"
+                            class="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all"
+                            placeholder="Enter username" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i class="fas fa-lock"></i>
+                        </span>
+                        <input type="password" id="password"
+                            class="w-full pl-10 pr-4 py-3 rounded-lg border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none transition-all"
+                            placeholder="Enter password" required>
+                    </div>
+                </div>
+
+                <button type="submit"
+                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-3 px-4 rounded-lg transition-colors shadow-lg shadow-indigo-200">
+                    Login to Dashboard
+                </button>
+            </form>
+            <div id="login-error" class="hidden mt-4 text-center text-red-500 text-sm"></div>
+        </div>
+    </div>
+
+    <!-- Main Application Layout (Hidden initially) -->
+    <div id="app-layout" class="flex h-full hidden">
+
+        <!-- Sidebar -->
+        <aside
+            class="w-64 bg-slate-900 text-slate-300 flex flex-col shadow-xl z-20 transition-all duration-300 transform"
+            id="sidebar">
+            <div class="p-6 border-b border-slate-800 flex items-center gap-3">
+                <div
+                    class="w-8 h-8 rounded bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-lg">
+                    S</div>
+                <div>
+                    <h1 class="font-bold text-white tracking-wide">SITHMI POS</h1>
+                    <p class="text-xs text-slate-500">v1.0.0</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-1">
+                <button onclick="navTo('dashboard')"
+                    class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group active-nav-link"
+                    id="nav-dashboard">
+                    <i class="fas fa-home w-5 text-center group-hover:text-indigo-400"></i>
+                    Dashboard
+                </button>
+
+                <button onclick="navTo('pos')"
+                    class="sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group"
+                    id="nav-pos">
+                    <i class="fas fa-shopping-cart w-5 text-center group-hover:text-green-400"></i>
+                    POS / Sales
+                </button>
+
+                <button onclick="navTo('products')"
+                    class="admin-only sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group"
+                    id="nav-products">
+                    <i class="fas fa-box w-5 text-center group-hover:text-amber-400"></i>
+                    Inventory
+                </button>
+
+                <button onclick="navTo('reports')"
+                    class="admin-only sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group"
+                    id="nav-reports">
+                    <i class="fas fa-chart-line w-5 text-center group-hover:text-cyan-400"></i>
+                    Reports
+                </button>
+
+                <button onclick="navTo('users')"
+                    class="admin-only sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group"
+                    id="nav-users">
+                    <i class="fas fa-users-cog w-5 text-center group-hover:text-rose-400"></i>
+                    User Management
+                </button>
+
+                <button onclick="navTo('settings')"
+                    class="admin-only sidebar-link w-full flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-slate-800 hover:text-white transition-colors text-sm font-medium group"
+                    id="nav-settings">
+                    <i class="fas fa-database w-5 text-center group-hover:text-amber-400"></i>
+                    Data & Backup
+                </button>
+            </nav>
+
+            <div class="p-4 border-t border-slate-800">
+                <div class="flex items-center gap-3 mb-4 px-2">
+                    <div
+                        class="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-xs font-bold text-white relative">
+                        <span id="user-avatar-initial">U</span>
+                        <div
+                            class="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 rounded-full border-2 border-slate-900">
+                        </div>
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium text-white truncate" id="current-user-name">User</p>
+                        <p class="text-xs text-slate-500 truncate capitalize" id="current-user-role">Role</p>
+                    </div>
+                </div>
+                <button onclick="logout()"
+                    class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-red-500/10 hover:text-red-400 text-slate-400 py-2 rounded-lg transition-colors text-sm font-medium border border-slate-700 hover:border-red-500/50">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 bg-slate-50 relative overflow-hidden flex flex-col">
+
+            <!-- Mobile Header -->
+            <header
+                class="bg-white border-b border-slate-200 px-6 py-3 flex items-center justify-between shadow-sm md:hidden z-10">
+                <div class="font-bold text-lg text-slate-800">SITHMI POS</div>
+                <button
+                    onclick="document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebar').classList.toggle('absolute');"
+                    class="text-slate-500 hover:text-indigo-600 focus:outline-none">
+                    <i class="fas fa-bars text-xl"></i>
+                </button>
+            </header>
+
+            <!-- Content Area (Scrollable) -->
+            <div id="content-area" class="flex-1 overflow-y-auto p-6 relative">
+
+                <!-- View: Dashboard -->
+                <div id="view-dashboard" class="fade-in space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-slate-800">Dashboard</h2>
+                        <div class="flex gap-2">
+                            <button onclick="showLoadingSheet()"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                <i class="fas fa-list-alt"></i> Loading Sheet
+                            </button>
+                            <span
+                                class="text-sm text-slate-500 bg-white px-3 py-1 rounded-full shadow-sm border border-slate-200 flex items-center"
+                                id="current-date">Fetching date...</span>
+                        </div>
+                    </div>
+
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                        <div
+                            class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+                            <div
+                                class="absolute right-0 top-0 w-24 h-24 bg-indigo-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110">
+                            </div>
+                            <div class="relative z-10">
+                                <p class="text-sm text-slate-500 font-medium mb-1">Today's Sales</p>
+                                <h3 class="text-3xl font-bold text-slate-800" id="dash-today-sales">0.00</h3>
+                                <div
+                                    class="mt-2 flex items-center text-xs font-medium text-green-600 bg-green-50 w-fit px-2 py-0.5 rounded-full">
+                                    <i class="fas fa-arrow-up mr-1 text-[10px]"></i> <span
+                                        id="dash-today-count">0</span> Bills
+                                </div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+                            <div
+                                class="absolute right-0 top-0 w-24 h-24 bg-amber-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110">
+                            </div>
+                            <div class="relative z-10">
+                                <p class="text-sm text-slate-500 font-medium mb-1">Total Items</p>
+                                <h3 class="text-3xl font-bold text-slate-800" id="dash-total-items">0</h3>
+                                <div class="mt-2 text-xs text-slate-400">In Inventory</div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+                            <div
+                                class="absolute right-0 top-0 w-24 h-24 bg-emerald-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110">
+                            </div>
+                            <div class="relative z-10">
+                                <p class="text-sm text-slate-500 font-medium mb-1">Low Stock Alerts</p>
+                                <h3 class="text-3xl font-bold text-slate-800" id="dash-low-stock">0</h3>
+                                <div class="mt-2 text-xs text-slate-400">Items below 10 qty</div>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 relative overflow-hidden group hover:shadow-md transition-shadow">
+                            <div
+                                class="absolute right-0 top-0 w-24 h-24 bg-rose-50 rounded-bl-full -mr-4 -mt-4 transition-transform group-hover:scale-110">
+                            </div>
+                            <div class="relative z-10">
+                                <p class="text-sm text-slate-500 font-medium mb-1">Month Total</p>
+                                <h3 class="text-3xl font-bold text-slate-800" id="dash-month-sales">0.00</h3>
+                                <div class="mt-2 text-xs text-slate-400">Current Month</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target Progress -->
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="font-bold text-slate-800">Monthly Sales Target</h3>
+                            <button onclick="editTarget()"
+                                class="text-xs text-indigo-600 hover:text-indigo-800 font-medium admin-only">Edit
+                                Target</button>
+                        </div>
+                        <div class="relative w-full bg-slate-100 rounded-full h-4 overflow-hidden">
+                            <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-4 rounded-full transition-all duration-1000 ease-out"
+                                style="width: 0%" id="target-progress-bar"></div>
+                        </div>
+                        <div class="flex justify-between mt-2 text-sm">
+                            <span class="text-slate-500">Achieved: <span class="font-bold text-slate-800"
+                                    id="target-achieved">0</span></span>
+                            <span class="text-slate-500">Target: <span class="font-bold text-slate-800"
+                                    id="target-goal">0</span></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View: POS / Sales -->
+                <div id="view-pos" class="fade-in hidden h-full flex flex-col gap-4">
+                    <div class="flex flex-col md:flex-row h-full gap-4">
+
+                        <!-- Left: Product List -->
+                        <div class="w-full md:w-7/12 lg:w-2/3 flex flex-col gap-4 h-full">
+                            <!-- Search Bar -->
+                            <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 sticky top-0 z-10">
+                                <div class="relative">
+                                    <i
+                                        class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400"></i>
+                                    <input type="text" id="pos-search"
+                                        class="w-full pl-11 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 transition-all outline-none"
+                                        placeholder="Search products by name or code..." onkeyup="filterProducts()">
+                                </div>
+                                <!-- Categories (Optional) -->
+                                <div class="flex gap-2 mt-3 overflow-x-auto pb-1 custom-scrollbar hide-scrollbar"
+                                    id="pos-categories">
+                                    <!-- Populated via JS -->
+                                </div>
+                            </div>
+
+                            <!-- Product Grid -->
+                            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 overflow-y-auto pr-1 pb-20"
+                                id="product-grid">
+                                <!-- Products Injected Here -->
+                            </div>
+                        </div>
+
+                        <!-- Right: Cart / Billing -->
+                        <div
+                            class="w-full md:w-5/12 lg:w-1/3 bg-white rounded-xl shadow-lg border border-slate-100 flex flex-col h-full sticky top-0">
+                            <!-- Header -->
+                            <div
+                                class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50 rounded-t-xl">
+                                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                                    <i class="fas fa-receipt text-slate-400"></i> Current Bill
+                                    <span id="pos-title-label"
+                                        class="text-xs text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded ml-2"></span>
+                                </h3>
+                                <button onclick="clearCart()"
+                                    class="text-xs text-red-500 hover:bg-red-50 px-2 py-1 rounded transition-colors">Clear
+                                    All</button>
+                            </div>
+
+                            <!-- Cart Items -->
+                            <div class="px-4 pt-4">
+                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1">Customer
+                                    Name</label>
+                                <input type="text" id="pos-customer-name"
+                                    class="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 outline-none"
+                                    placeholder="Enter name (optional)">
+                            </div>
+
+                            <div class="flex-1 overflow-y-auto p-4 space-y-3" id="cart-items">
+                                <!-- Cart Items Injected Here -->
+                                <div class="text-center py-10 text-slate-400 flex flex-col items-center">
+                                    <i class="fas fa-shopping-basket text-4xl mb-3 text-slate-200"></i>
+                                    <p>Cart is Empty</p>
+                                    <p class="text-xs mt-1">Select items to start billing</p>
+                                </div>
+                            </div>
+
+                            <!-- Footer / Totals -->
+                            <div
+                                class="p-4 bg-slate-50 border-t border-slate-100 rounded-b-xl space-y-3 shadow-[0_-5px_15px_rgba(0,0,0,0.02)]">
+                                <div class="space-y-1 text-sm">
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Subtotal</span>
+                                        <span class="font-medium text-slate-800" id="cart-subtotal">0.00</span>
+                                    </div>
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Discount</span>
+                                        <span class="font-medium text-red-500">- <span
+                                                id="cart-discount-display">0.00</span></span>
+                                    </div>
+                                    <div class="flex justify-between text-slate-500">
+                                        <span>Returns</span>
+                                        <span class="font-medium text-amber-500">- <span
+                                                id="cart-returns-display">0.00</span></span>
+                                    </div>
+                                </div>
+
+                                <div class="border-t border-slate-200 my-2 pt-2">
+                                    <div class="flex justify-between items-end">
+                                        <span class="text-slate-600 font-bold">Total</span>
+                                        <span class="text-2xl font-bold text-indigo-600" id="cart-total">0.00</span>
+                                    </div>
+                                </div>
+
+                                <!-- Action Inputs -->
+                                <div class="grid grid-cols-2 gap-2 mb-2">
+                                    <div>
+                                        <label class="text-[10px] uppercase font-bold text-slate-400">Global
+                                            Disc.</label>
+                                        <input type="number" id="global-discount" value="0"
+                                            class="w-full px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-indigo-500 outline-none"
+                                            placeholder="0.00" oninput="updateCartUI()">
+                                    </div>
+                                    <div>
+                                        <label class="text-[10px] uppercase font-bold text-slate-400">Returns</label>
+                                        <input type="number" id="global-returns" value="0"
+                                            class="w-full px-2 py-1.5 text-sm border border-slate-200 rounded focus:border-indigo-500 outline-none"
+                                            placeholder="0.00" oninput="updateCartUI()">
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-3 pt-2">
+                                    <button onclick="processInternalSave(false)"
+                                        class="bg-indigo-600 hover:bg-indigo-700 text-white py-3 rounded-lg font-bold shadow-lg shadow-indigo-200 transition-all active:scale-95 text-sm flex items-center justify-center gap-2">
+                                        <i class="fas fa-save"></i> SAVE
+                                    </button>
+                                    <button onclick="processInternalSave(true)"
+                                        class="bg-emerald-500 hover:bg-emerald-600 text-white py-3 rounded-lg font-bold shadow-lg shadow-emerald-200 transition-all active:scale-95 text-sm flex items-center justify-center gap-2">
+                                        <i class="fas fa-print"></i> SAVE & PRINT
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View: Inventory (Admin Only) -->
+                <div id="view-products" class="fade-in hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-slate-800">Inventory Management</h2>
+                        <div class="flex gap-2">
+                            <button onclick="exportInventory()"
+                                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                <i class="fas fa-file-excel"></i> Export
+                            </button>
+                            <button onclick="openProductModal()"
+                                class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                                <i class="fas fa-plus"></i> Add Product
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center gap-4">
+                            <input type="text" id="inventory-search"
+                                class="w-full max-w-sm px-4 py-2 text-sm border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-100 focus:border-indigo-500 outline-none"
+                                placeholder="Search inventory..." onkeyup="renderInventoryTable()">
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-sm text-left text-slate-600">
+                                <thead class="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">
+                                    <tr>
+                                        <th class="px-6 py-3 font-semibold">Product Name</th>
+                                        <th class="px-6 py-3 font-semibold text-right">Cost</th>
+                                        <th class="px-6 py-3 font-semibold text-right">Wholesale</th>
+                                        <th class="px-6 py-3 font-semibold text-right">Selling</th>
+                                        <th class="px-6 py-3 font-semibold text-center">Discount Price</th>
+                                        <th class="px-6 py-3 font-semibold text-center">Stock</th>
+                                        <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="inventory-table-body" class="divide-y divide-slate-100">
+                                    <!-- Inventory Rows -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View: Reports (Admin Only) -->
+                <div id="view-reports" class="fade-in hidden space-y-6">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6">Reports & Analytics</h2>
+
+                    <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 mb-6">
+                        <h3 class="font-bold text-slate-800 mb-4 border-b pb-2">Sales Overview</h3>
+                        <div class="flex gap-4 mb-4 items-end">
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 uppercase">From Date</label>
+                                <input type="date" id="report-start-date"
+                                    class="block w-full text-sm border border-slate-300 rounded-md px-3 py-2 mt-1">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-500 uppercase">To Date</label>
+                                <input type="date" id="report-end-date"
+                                    class="block w-full text-sm border border-slate-300 rounded-md px-3 py-2 mt-1">
+                            </div>
+                            <button onclick="generateReport()"
+                                class="bg-indigo-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-indigo-700">Generate</button>
+                            <button onclick="exportSalesReport()"
+                                class="bg-green-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-green-700 ml-2">Export
+                                Excel</button>
+                            <button onclick="exportRepItemSales()"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-md text-sm font-medium hover:bg-blue-700 ml-2">Export
+                                Rep Items</button>
+                        </div>
+
+                        <div id="report-results" class="hidden space-y-4">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                    <span class="text-xs text-slate-500 uppercase font-bold">Total Sales</span>
+                                    <div class="text-2xl font-bold text-indigo-600" id="report-total-sales">0.00</div>
+                                </div>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                    <span class="text-xs text-slate-500 uppercase font-bold">Total Profit</span>
+                                    <div class="text-2xl font-bold text-green-600" id="report-total-profit">0.00</div>
+                                </div>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                    <span class="text-xs text-slate-500 uppercase font-bold">Bills Count</span>
+                                    <div class="text-2xl font-bold text-slate-800" id="report-bill-count">0</div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white rounded-lg border border-slate-200 overflow-hidden mb-6">
+                                <h3
+                                    class="px-4 py-3 bg-slate-50 text-xs font-bold text-slate-500 uppercase border-b border-slate-200">
+                                    Rep Performance Summary (Today & This Month)
+                                </h3>
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-slate-50 text-xs text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-4 py-2">Rep Name</th>
+                                            <th class="px-4 py-2 text-right">Daily Sales</th>
+                                            <th class="px-4 py-2 text-right">Monthly Sales</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rep-summary-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+
+                            <div class="overflow-x-auto border rounded-lg">
+                                <table class="w-full text-sm text-left">
+                                    <thead class="bg-slate-100 text-xs text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="px-4 py-2">Date</th>
+                                            <th class="px-4 py-2">Bill No</th>
+                                            <th class="px-4 py-2">Rep</th>
+                                            <th class="px-4 py-2">Customer</th>
+                                            <th class="px-4 py-2 text-right">Amount</th>
+                                            <th class="px-4 py-2 text-right">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="report-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- View: User Management (Admin Only) -->
+                <div id="view-users" class="fade-in hidden space-y-6">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-slate-800">User Management</h2>
+                        <button onclick="openUserModal()"
+                            class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium shadow-sm flex items-center gap-2">
+                            <i class="fas fa-plus"></i> Add User
+                        </button>
+                    </div>
+
+                    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                        <table class="w-full text-sm text-left text-slate-600">
+                            <thead class="text-xs text-slate-700 uppercase bg-slate-50 border-b border-slate-200">
+                                <tr>
+                                    <th class="px-6 py-3 font-semibold">Username</th>
+                                    <th class="px-6 py-3 font-semibold">Role</th>
+                                    <th class="px-6 py-3 font-semibold text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-slate-100">
+                                <!-- Users Injected Here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- View: Settings (Data Management) -->
+                <div id="view-settings" class="fade-in space-y-6 hidden">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-2xl font-bold text-slate-800">Data Management</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Export Card -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-lg mb-2 flex items-center gap-2">
+                                <i class="fas fa-file-export text-blue-500"></i> Backup Data (Export)
+                            </h3>
+                            <p class="text-sm text-slate-500 mb-6">
+                                Download your current data as a JSON file. Transfer this file to another device to sync
+                                data manually.
+                            </p>
+
+                            <div class="space-y-3">
+                                <button onclick="exportData('products')"
+                                    class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-blue-50 text-slate-700 hover:text-blue-700 rounded-lg border border-slate-200 transition-colors">
+                                    <span class="font-medium">Export Products</span>
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button onclick="exportData('sales')"
+                                    class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-purple-50 text-slate-700 hover:text-purple-700 rounded-lg border border-slate-200 transition-colors">
+                                    <span class="font-medium">Export Sales</span>
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button onclick="exportData('all')"
+                                    class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-emerald-50 text-slate-700 hover:text-emerald-700 rounded-lg border border-slate-200 transition-colors font-bold">
+                                    <span class="font-medium">Export All Data (Full Backup)</span>
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Import Card -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100">
+                            <h3 class="font-bold text-slate-800 text-lg mb-2 flex items-center gap-2">
+                                <i class="fas fa-file-import text-amber-500"></i> Restore Data (Import)
+                            </h3>
+                            <p class="text-sm text-slate-500 mb-6">
+                                Upload a backup file to restore data. <br>
+                                <strong class="text-red-500">Warning:</strong> Importing "All Data" will overwrite
+                                existing Products and Sales!
+                            </p>
+
+                            <label
+                                class="block border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:bg-slate-50 transition-colors cursor-pointer relative">
+                                <input type="file" id="import-file" accept=".json"
+                                    class="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                    onchange="handleFileSelect(this)">
+                                <div id="drop-area-text">
+                                    <i class="fas fa-cloud-upload-alt text-4xl text-slate-400 mb-3"></i>
+                                    <p class="text-sm font-medium text-slate-700">Click to Restore Database</p>
+                                    <p class="text-xs text-slate-400 mt-1">Select .json backup file</p>
+                                </div>
+                            </label>
+
+                            <div id="import-actions" class="hidden mt-4">
+                                <div class="bg-slate-100 p-3 rounded text-sm mb-3 flex justify-between items-center">
+                                    <span class="font-medium text-slate-700 truncate" id="file-name-display">...</span>
+                                    <button onclick="resetImport()" class="text-slate-400 hover:text-red-500"><i
+                                            class="fas fa-times"></i></button>
+                                </div>
+                                <button onclick="processImport()"
+                                    class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 rounded-lg shadow-md transition-colors transform hover:scale-[1.02] active:scale-[0.98]">
+                                    <i class="fas fa-sync-alt mr-2"></i> Start Restore
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+
+    <!-- Add/Edit Product Modal -->
+    <div id="product-modal"
+        class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-sm">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg p-6 transform transition-all scale-100">
+            <h3 class="text-xl font-bold text-slate-800 mb-4" id="product-modal-title">Add New Product</h3>
+            <form id="product-form" class="space-y-4">
+                <input type="hidden" id="prod-id">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Product Name</label>
+                    <input type="text" id="prod-name"
+                        class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+                        required>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700">Cost Price</label>
+                        <input type="number" step="0.01" id="prod-cost"
+                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+                            required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700">Wholesale Price</label>
+                        <input type="number" step="0.01" id="prod-whole"
+                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+                            required>
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700">Selling Price (Retail)</label>
+                        <input type="number" step="0.01" id="prod-sell"
+                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+                            required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700">Initial Stock</label>
+                        <input type="number" id="prod-stock"
+                            class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2"
+                            required>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700">Category</label>
+                    <input type="text" id="prod-cat"
+                        class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:text-sm border p-2">
+                </div>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="closeProductModal()"
+                        class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 rounded-lg hover:bg-slate-200">Cancel</button>
+                    <button type="submit"
+                        class="px-4 py-2 text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 shadow-md shadow-indigo-200">Save
+                        Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="db.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

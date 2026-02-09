@@ -1,0 +1,56 @@
+# Project: SITHMI POS System - Documentation & Requirements
+
+## 1. Project Overview
+A lightweight, offline-first POS system for **SITHMI DISTRIBUTORS** (Inginiyagala). Designed for wholesale/retail management, inventory tracking, and sales reporting.
+
+**Core Tech Stack:**
+- **Frontend:** HTML5, Tailwind CSS (Styling)
+- **Logic:** Vanilla JavaScript (ES6+)
+- **Database:** Dexie.js (IndexedDB wrapper for local browser storage)
+- **Utilities:** SheetJS (Excel Export), Print.js or Browser Print API.
+
+---
+
+## 2. Business Requirements (Functional)
+
+### A. User Management & Security
+- **Multi-User Login:** Support for 1 Admin and 2 Reps.
+- **Unique Passwords:** Each user has a separate login.
+- **Role-Based Access:** - **Admin:** Full access to Inventory, Reports, Bill Editing, and User Settings.
+    - **Rep:** Only Sales (Billing) and basic Product viewing. Admin-only tabs must be hidden/locked.
+- **Profile Management:** Ability to change usernames and passwords.
+
+### B. Inventory Management
+- **CRUD Operations:** Add, Edit, and Delete products (Item name, Cost Price, Wholesale Price, Discount Price, Stock Quantity).
+- **Auto-Sync:** Stock must automatically decrease when a bill is saved and increase if a bill is edited/deleted.
+- **Export:** One-click "Download Inventory" as an Excel (.xlsx) file.
+
+### C. Billing & Sales
+- **Mobile Optimized:** Full-screen responsive UI for Reps to bill via mobile phones.
+- **Item-Wise Discount:** Option to add discounts to specific items within a bill.
+- **Market Returns:** Deduction field for returns that subtracts from the bill total.
+- **Dual Action Buttons:** Separate 'Save' (Database entry) and 'Print' (Thermal/Normal) buttons.
+- **Loading Sheet:** Automatically generate a "Loading List" based on the total items added in the current billing session.
+
+### D. Reporting & Analytics
+- **Dashboard:** Visual summary of "Today's Total Sales".
+- **Sales Reports:**
+    - Daily & Monthly Sales (Total turnover).
+    - Item-wise sales (Quantity sold per item).
+    - Profit calculation (Difference between Cost Price and Selling Price).
+- **Rep Performance:** Separate Daily/Monthly sales reports filtered by the logged-in Rep.
+- **Targets:** Set monthly sales targets and view an "Achievement vs. Target" progress bar.
+
+---
+
+## 3. Technical Requirements (System Logic)
+
+### 1. Database Schema (Dexie.js)
+```javascript
+const db = new Dexie('SithmiPosDB');
+db.version(1).stores({
+    users: '++id, username, password, role',
+    products: '++id, name, costPrice, sellPrice, stock, category',
+    sales: '++id, billNo, date, repName, items, discount, returns, totalAmount, month',
+    targets: '++id, month, targetAmount, achievedAmount'
+});
